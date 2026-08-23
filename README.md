@@ -104,9 +104,12 @@ A host app needs, in its own target:
 
 - `NSHealthShareUsageDescription` and `NSMotionUsageDescription`
 - the `com.apple.developer.healthkit` entitlement
-- a `PrivacyInfo.xcprivacy` (Meter's is a working example)
+- a `PrivacyInfo.xcprivacy` ([Meter's](https://github.com/jeffehobbs/meter/blob/main/Sources/iOS/PrivacyInfo.xcprivacy) is a working example)
 
 ## Adding it
+
+Built for, and used by, [Meter](https://github.com/jeffehobbs/meter) — whose iOS
+app is a working example of everything below.
 
 ```swift
 // Package.swift
