@@ -58,7 +58,16 @@ final class MotionSource {
                     // `currentCadence` is steps per second and is nil when the
                     // listener is not moving — which is information, not a
                     // failure, so it reads as zero rather than as "unknown".
-                    self.stepCadence = (data.currentCadence?.doubleValue ?? 0) * 60
+                    let steps = (data.currentCadence?.doubleValue ?? 0) * 60
+                    // …and it is not always right. A phone being picked up,
+                    // turned over and put down produces step-shaped
+                    // accelerations, and the pedometer will report a brisk walk
+                    // for a few seconds while the activity classifier is still
+                    // saying — correctly — that nobody has gone anywhere.
+                    // Believing the pedometer over the classifier is what makes
+                    // handling the phone look like exercise, and pace is the
+                    // heaviest term in the model.
+                    self.stepCadence = self.activity == .stationary ? 0 : steps
                     if let floors = data.floorsAscended?.intValue {
                         let minutes = max(1.0 / 60, Date().timeIntervalSince(self.floorsStartDate) / 60)
                         self.ascentRate = max(0, Double(floors - self.floorsAtStart) / minutes)
@@ -86,9 +95,15 @@ final class MotionSource {
                 guard let self, let data else { return }
                 let a = data.userAcceleration
                 let magnitude = (a.x * a.x + a.y * a.y + a.z * a.z).squareRoot()
+                // Capped before it is averaged. Walking peaks at a few tenths
+                // of a g; picking the phone up off a table peaks at several,
+                // and uncapped a single flick counts for more than a minute of
+                // walking. The question this feature answers is how much the
+                // *body* is moving, and a body cannot do 3 g.
+                let capped = min(0.5, magnitude)
                 // Slow exponential average: this is a measure of how much the
                 // body is moving over a minute or so, not of any one movement.
-                self.motionEnergy += (magnitude - self.motionEnergy) * 0.02
+                self.motionEnergy += (capped - self.motionEnergy) * 0.02
             }
         }
     }

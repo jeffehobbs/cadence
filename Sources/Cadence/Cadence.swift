@@ -177,7 +177,12 @@ public final class Cadence: ObservableObject {
 
     private func update() {
         let now = Date()
-        let elapsed = max(0.5, now.timeIntervalSince(lastUpdate))
+        // Bounded at both ends. The slew limiter is given this as its budget,
+        // so a run loop that stalled — the app suspended, the phone asleep,
+        // a long main-thread hitch — would otherwise hand it minutes' worth of
+        // allowance at once and let the tempo arrive in a single step, which is
+        // the one thing the limiter exists to prevent.
+        let elapsed = min(15, max(0.5, now.timeIntervalSince(lastUpdate)))
         lastUpdate = now
 
         let f = features()
