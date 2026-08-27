@@ -146,3 +146,48 @@ can fail:
 
 The sensors are compiled out on macOS, which is what lets all of that run under
 `swift test` without a device.
+
+## Sharing one history between apps
+
+Several apps by the same developer are usually asking about the same person, and
+there is no reason each should learn them from scratch. Pass an App Group and
+the *observations* become common:
+
+```swift
+let cadence = Cadence(name: "counter", group: "group.example.apps")
+```
+
+What is shared and what is not follows from what the data is *about*:
+
+- **Observations are about the body** — the resting rate, how the heart answers a
+  hill — and are identical whichever app is asking. Shared.
+- **The mapping is about the music.** One app may count a heartbeat as a bar of
+  12/8 and another as a quarter note; a mapping shared between them would be
+  wrong in both. Private to each app.
+- **The trim is about the body**, despite living on the mapping: it means "the
+  estimate runs high", not "make the music faster". Shared.
+
+The default is `nil`, which is byte-for-byte the behaviour every existing app
+already has: one file, in its own container.
+
+### What it costs
+
+One entitlement key per app, the App Group capability on each App ID (free —
+`-allowProvisioningUpdates` enables it), and the identifier passed to `Cadence`.
+Nothing else changes.
+
+### What it is careful about
+
+- **Writes are coordinated and merged, not overwritten.** Two apps saving at the
+  same moment would otherwise leave the last one to finish silently discarding
+  everything the other learned — nothing crashes, the estimate just never
+  improves.
+- **Readings are deduplicated by content**, not by `id`. Two apps recording the
+  same HealthKit sample give it different UUIDs, so ids would merge nothing.
+- **Joining carries the app's existing history in**, once, so an app that has
+  been learning for months does not restart at zero.
+- **A zero trim is never written over a real one.** Zero is both the default and
+  a legal value, so a newly installed app saving for the first time must not be
+  read as the listener asking for no correction.
+- **`forgetTuning` leaves the shared file alone.** One app starting over is not
+  that app's decision to make for the others.

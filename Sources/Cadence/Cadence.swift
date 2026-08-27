@@ -86,8 +86,17 @@ public final class Cadence: ObservableObject {
     private let healthSource = HealthSource()
     #endif
 
-    public init(name: String = "cadence") {
-        store = CadenceStore(name: name)
+    /// - Parameters:
+    ///   - name: which tuning file this app uses.
+    ///   - group: an App Group identifier to share the *observations* with the
+    ///     other apps in it. The mapping stays private to this app — one app
+    ///     counting a heartbeat as a bar and another as a quarter note must not
+    ///     share a tempo mapping — but what has been learned about the person
+    ///     is common to all of them, so a newly installed app knows them on its
+    ///     first run. Nil, the default, is the behaviour every existing app
+    ///     already has: one file, in this app's own container.
+    public init(name: String = "cadence", group: String? = nil) {
+        store = CadenceStore(name: name, group: group)
         let state = store.load()
         mapping = state.mapping
         observations = state.observations
